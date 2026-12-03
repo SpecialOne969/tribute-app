@@ -35,6 +35,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [tributes, setTributes] = useState<Tribute[]>([]);
   const [fetchError, setFetchError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
 
@@ -74,6 +75,20 @@ export default function AdminPage() {
       if (res.ok) setTributes([]);
     } finally {
       setClearing(false);
+    }
+  }, [password]);
+
+  const deleteOne = useCallback(async (id: string, name: string) => {
+    if (!window.confirm(`Delete tribute from "${name}"? This cannot be undone.`)) return;
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/admin/tributes?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${password}` },
+      });
+      if (res.ok) setTributes((prev) => prev.filter((t) => t.id !== id));
+    } finally {
+      setDeletingId(null);
     }
   }, [password]);
 
@@ -180,7 +195,25 @@ export default function AdminPage() {
                   <span className="text-yellow-500 text-xs bg-yellow-500/10 border border-yellow-500/20 px-2 py-0.5 rounded-full">{t.role}</span>
                 </div>
                 <p className="text-neutral-400 text-sm leading-relaxed mb-2 line-clamp-3">{t.message}</p>
-                <p className="text-neutral-600 text-xs">{formatDate(t.createdAt)}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-neutral-600 text-xs">{formatDate(t.createdAt)}</p>
+                  <button
+                    onClick={() => deleteOne(t.id, t.name)}
+                    disabled={deletingId === t.id}
+                    className="flex items-center gap-1.5 bg-red-900/40 hover:bg-red-800/60 border border-red-700/40 text-red-400 text-xs font-medium px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 flex-shrink-0"
+                  >
+                    {deletingId === t.id ? (
+                      "Deleting…"
+                    ) : (
+                      <>
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Delete
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Attachment */}
